@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>南竿鄉公所便民手冊</title>
+    <!-- 引入 Tailwind CSS 進行樣式渲染 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 React 核心庫 -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- 引入 Babel 用於在瀏覽器解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- 引入 Lucide 圖示庫 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { 
+            User, Clock, FileText, Info, ChevronRight, ChevronLeft, MapPin, 
+            Phone, CheckCircle, HelpCircle, Baby, Heart, Sparkles, Quote, 
+            PhoneCall, Smile, Bus, Activity, ArrowLeft, Apple, ShieldCheck, 
+            AlertTriangle, Loader2, Coins 
+        } = lucide;
+
+        // 為了讓圖示在 React 內正常運作，定義一個簡單的 Lucide 組件
+        const LucideIcon = ({ name, ...props }) => {
+            const Icon = lucide[name];
+            return Icon ? <Icon {...props} /> : null;
+        };
+
+        const App = () => {
+            const [currentPage, setCurrentPage] = useState(0);
+            const [hasImageError, setHasImageError] = useState(false);
+            const [hasCoverError, setHasCoverError] = useState(false);
+            const [isMayorLoading, setIsMayorLoading] = useState(true);
+
+            const fixedCoverImageUrl = "https://images.unsplash.com/photo-1511632765486-a01980e01a18?q=80&w=1200&auto=format&fit=crop";
+
+            const servicesData = {
+                milkDiaper: {
+                    title: "奶粉尿布補助",
+                    target: "設籍本鄉之民眾。",
+                    condition: "孕婦或配偶之一方必須設籍本縣滿1年以上且累計設籍滿5年。所稱設籍本縣1年以上，指由申請日向前推算連續設籍本縣1年以上，並自當月起提出申請。",
+                    documents: [
+                        "連江縣好孕連連-孕婦營養補助申請表",
+                        "印(寫)有申請人姓名之孕婦健康手冊(媽媽手冊)封面影本及產檢紀錄表影本各1份",
+                        "申請人臺灣銀行或郵局存摺封面影本（供入帳用）",
+                        "申請人夫妻雙方戶口名簿或戶籍謄本(應記載詳細記事)或居留證影本(如申請人(孕婦本人)設籍於本縣，配偶可免附證件)"
+                    ],
+                    notice: "自申請審核通過後以申請日之次月起至分娩次月起向後推算3個月，每月補助營養費用1,500元（可一次或分次購置1季受補助之品項，每季最高補助 4,500元），若購買經費未達補助額度時即以實際支付金額補助之。",
+                    contact: "22757 分機53"
+                },
+                maternity: {
+                    title: "婦女生育補助",
+                    target: "設籍本鄉的民眾。",
+                    condition: "出生嬰兒父母之一在本縣設籍需滿一年以上且累計設籍滿二年者。",
+                    conditionNote: "出生嬰兒持有出生證明並設籍本縣者。",
+                    subsidyText: "申請補助者，以設籍本縣之日後出生之胞胎起算：",
+                    amounts: [
+                        { label: "第一胎", value: "新台幣二萬元" },
+                        { label: "第二胎", value: "新台幣五萬元" },
+                        { label: "第三胎(含以上)", value: "新台幣八萬元" }
+                    ],
+                    documents: ["婦女生育補助申請表", "出生證明書", "戶籍謄本", "私章"],
+                    contact: "22757 分機53",
+                    deadlineNotice: "於生產後三個月內向本所提出申請，逾期視同放棄補助。"
+                }
+            };
+
+            // 換頁邏輯輔助
+            const getBackTarget = (idx) => {
+                if (idx === 3) return 2; 
+                if (idx === 4 || idx === 5) return 3; 
+                if (idx === 6 || idx === 7) return 2;
+                return 2;
+            };
+
+            const pages = [
+                // Page 0: Cover
+                {
+                    type: 'cover',
+                    content: (
+                        <div className="relative h-full w-full flex flex-col items-center justify-center overflow-hidden bg-white p-10 text-slate-800">
+                            <div className="absolute top-[-10%] left-[-10%] w-[80%] h-[80%] bg-[#fff1f2] rounded-full blur-[100px] opacity-80 animate-pulse"></div>
+                            <div className="absolute bottom-[5%] right-[-15%] w-[85%] h-[85%] bg-[#f0fdf4] rounded-full blur-[110px] opacity-70"></div>
+                            <div className="z-10 text-center w-full">
+                                <div className="bg-rose-500 text-white px-5 py-2 rounded-full text-[10px] font-black tracking-widest mb-6 inline-flex items-center gap-2 shadow-lg shadow-rose-200 border border-white/50">
+                                    LIENCHIANG COUNTY
+                                </div>
+                                <h1 className="text-6xl font-black mb-4 tracking-tighter text-slate-800">南竿鄉公所</h1>
+                                <h2 className="text-[1.65rem] font-bold mb-10 text-rose-400/90 tracking-widest">便民服務手冊</h2>
+                                <div className="w-80 h-80 mx-auto rounded-[4.5rem] overflow-hidden shadow-[0_30px_70px_rgba(244,63,94,0.22)] border-[10px] border-white mb-10 bg-white/40 flex items-center justify-center relative group">
+                                    {!hasCoverError ? (
+                                        <img src={fixedCoverImageUrl} className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" onError={() => setHasCoverError(true)} />
+                                    ) : <div className="text-rose-200 font-bold uppercase">Nangan Guide</div>}
+                                    <div className="absolute bottom-10 z-10 text-rose-600 font-black text-2xl bg-white/95 px-8 py-4 rounded-[2.5rem] shadow-2xl">幸福南竿 · 溫暖相伴</div>
+                                </div>
+                                <div className="space-y-4 font-bold text-slate-500">
+                                    <div className="flex items-center justify-center gap-2 text-lg"><MapPin size={16} /> 連江縣南竿鄉清水村132號</div>
+                                    <div className="flex items-center justify-center gap-2 text-lg"><Phone size={16} /> (0836) 22757</div>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                },
+                // Page 1: Mayor
+                {
+                    type: 'content', title: '鄉長的話',
+                    content: (
+                        <div className="space-y-6">
+                            <div className="bg-gradient-to-br from-rose-50/50 via-white to-white p-6 rounded-[2.5rem] border border-rose-100 shadow-sm relative overflow-hidden">
+                                <div className="relative z-10 flex gap-4 items-center mb-6">
+                                    <div className="w-24 h-32 bg-slate-50 rounded-xl overflow-hidden shadow-lg border-4 border-white flex items-center justify-center relative shrink-0">
+                                        {isMayorLoading && !hasImageError && <div className="absolute inset-0 bg-slate-200 animate-pulse flex items-center justify-center"><Loader2 className="animate-spin text-slate-300" /></div>}
+                                        {!hasImageError ? (
+                                            <img 
+                                                src="https://docs.google.com/drawings/d/e/2PACX-1vSblsfRA-zd0E8uLaoPkW1XItf04jiBX9EvzWkvkrhDWm8lZ2ntY2bG37A67Ld5R1cJ5Zghrx_fE-Lo/pub?w=400&h=300" 
+                                                className={`w-full h-full object-cover transition-opacity duration-500 ${isMayorLoading ? 'opacity-0' : 'opacity-100'}`}
+                                                onLoad={() => setIsMayorLoading(false)}
+                                                onError={() => { setHasImageError(true); setIsMayorLoading(false); }}
+                                            />
+                                        ) : <User className="text-slate-200" />}
+                                    </div>
+                                    <div><h4 className="text-rose-600 font-black text-xl mb-1">各位大家鄉親好：</h4><div className="w-12 h-1 bg-rose-200 rounded-full"></div></div>
+                                </div>
+                                <p className="text-[1.05rem] leading-relaxed text-slate-700 font-medium text-justify indent-8">打造「效率、透明、溫馨」的公所環境是志東的初衷，這本便民手冊將原本複雜的申辦事項重新整理，讓鄉親們能快速準備相關資料一次辦好。</p>
+                                <div className="text-right mt-4"><p className="text-xs text-slate-400 font-black uppercase">南竿鄉長</p><p className="text-3xl font-black text-slate-800">林志東 <span className="text-base font-normal text-rose-400 italic">敬啟</span></p></div>
+                            </div>
+                            <div className="grid grid-cols-1 gap-4">
+                                <div className="flex items-center gap-5 p-5 bg-white rounded-3xl border border-slate-100 shadow-sm">
+                                    <div className="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-500"><Clock size={24} /></div>
+                                    <div><span className="font-black text-slate-800 block">服務時間</span><p className="text-sm text-slate-600 font-bold">週一至週五 08:00-12:00 / 13:30-17:30</p></div>
+                                </div>
+                                <div className="flex items-center gap-5 p-5 bg-white rounded-3xl border border-slate-100 shadow-sm">
+                                    <div className="w-12 h-12 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-500"><PhoneCall size={24} /></div>
+                                    <div><span className="font-black text-slate-800 block">諮詢專線</span><div className="flex items-baseline gap-2"><p className="text-xl font-black text-emerald-600">(0836) 22757</p><span className="text-xs font-bold text-slate-400">公所總機</span></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                },
+                // Page 2: Menu
+                {
+                    type: 'content', title: '服務目錄',
+                    content: (
+                        <div className="grid grid-cols-1 gap-4">
+                            <button onClick={() => setCurrentPage(3)} className="w-full flex items-center justify-between p-6 rounded-[2.5rem] bg-white border border-slate-50 shadow-sm hover:bg-rose-50 group">
+                                <div className="flex items-center gap-5"><span className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center font-black group-hover:bg-rose-500 group-hover:text-white transition-all">1</span><span className="font-bold text-slate-700 text-lg">婦幼補助 (奶粉尿布/生育/營養)</span></div>
+                                <ChevronRight className="text-slate-200" />
+                            </button>
+                        </div>
+                    )
+                },
+                // Page 3: Sub-Menu
+                {
+                    type: 'content', title: '婦幼補助選單',
+                    content: (
+                        <div className="space-y-6">
+                            <div className="bg-rose-50/50 p-5 rounded-3xl border border-rose-100 flex items-center gap-2 text-rose-700 font-bold"><Info size={16}/> 請選擇您欲申請的項目</div>
+                            <div className="grid grid-cols-1 gap-4">
+                                <button onClick={() => setCurrentPage(4)} className="w-full flex items-center justify-between p-5 border-2 border-white rounded-[2rem] bg-white shadow-sm hover:border-rose-200 group">
+                                    <div className="flex items-center gap-4"><div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white"><Baby size={18}/></div><span className="font-bold text-slate-700 text-lg">奶粉尿布補助</span></div>
+                                    <ChevronRight size={18} className="text-slate-300" />
+                                </button>
+                                <button onClick={() => setCurrentPage(5)} className="w-full flex items-center justify-between p-5 border-2 border-white rounded-[2rem] bg-white shadow-sm hover:border-rose-200 group">
+                                    <div className="flex items-center gap-4"><div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white"><Heart size={18}/></div><span className="font-bold text-slate-700 text-lg">婦女生育補助</span></div>
+                                    <ChevronRight size={18} className="text-slate-300" />
+                                </button>
+                            </div>
+                            <button onClick={() => setCurrentPage(2)} className="w-full py-4 rounded-2xl border border-slate-100 text-slate-400 text-sm font-bold flex items-center justify-center gap-2 hover:bg-slate-50 transition-all mt-4"><ArrowLeft size={16} /> 返回主目錄</button>
+                        </div>
+                    )
+                },
+                // Page 4: Milk & Diaper Detail
+                {
+                    type: 'content', title: '奶粉尿布補助',
+                    content: (
+                        <div className="space-y-5">
+                            <section className="bg-rose-50/50 p-6 rounded-[2.5rem] border border-rose-100 shadow-inner">
+                                <div className="flex items-center gap-2 mb-4 text-rose-500 font-black"><Baby size={24} /><span>嬰幼兒奶粉及尿布補助</span></div>
+                                <div className="space-y-4">
+                                    <div><label className="text-[10px] font-black text-rose-400 uppercase tracking-widest block mb-1">補助對象</label><p className="text-[1.05rem] text-slate-700 font-bold">{servicesData.milkDiaper.target}</p></div>
+                                    <div className="p-4 bg-white/60 rounded-2xl border border-rose-100/50">
+                                        <div className="flex items-center gap-2 mb-2 text-sky-600 font-black text-sm"><ShieldCheck size={18} /><span>申請條件與設籍規定</span></div>
+                                        <p className="text-[0.95rem] text-slate-600 font-medium">孕婦或配偶之一方必須設籍本縣滿<span className="text-rose-600 font-black">1年以上</span>且累計設籍滿<span className="text-rose-600 font-black">5年</span>。</p>
+                                        <p className="text-sm text-slate-900 mt-2 border-t border-rose-100 pt-2 leading-relaxed font-medium text-justify">註：所稱設籍本縣1年以上，指由申請日向前推算連續設籍本縣1年以上，並自當月起提出申請。</p>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4 mt-5">
+                                    <div className="bg-white p-4 rounded-3xl border border-rose-100/50 shadow-sm text-center">
+                                        <span className="text-[11px] text-slate-500 block mb-1 font-black uppercase">受理單位</span>
+                                        <span className="font-black text-rose-600 text-lg">社會課</span>
+                                    </div>
+                                    <div className="bg-white p-4 rounded-3xl border border-rose-100/50 shadow-sm text-center">
+                                        <span className="text-[11px] text-slate-500 block mb-1 font-black uppercase">聯絡電話</span>
+                                        <span className="font-black text-rose-600 text-[1.05rem] whitespace-nowrap">{servicesData.milkDiaper.contact}</span>
+                                    </div>
+                                </div>
+                            </section>
+                            <section className="px-2">
+                                <h4 className="font-black text-slate-800 mb-3 flex items-center gap-2 text-base italic"><FileText size={18} className="text-rose-400"/> 應備文件清單</h4>
+                                <div className="grid grid-cols-1 gap-2.5">
+                                    {servicesData.milkDiaper.documents.map((doc, i) => (
+                                        <div key={i} className="flex items-start gap-3 text-sm text-slate-700 bg-white p-4 rounded-2xl border border-slate-50 shadow-sm font-medium leading-relaxed">
+                                            <CheckCircle size={16} className="text-emerald-500 shrink-0 mt-0.5" /><span>{doc}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                            <section className="bg-amber-50/50 p-5 rounded-[2rem] border border-amber-100 shadow-sm">
+                                <div className="flex items-center gap-2 mb-3 text-amber-600 font-black"><AlertTriangle size={20} /><span>注意事項</span></div>
+                                <p className="text-sm text-slate-900 leading-relaxed font-medium text-justify">{servicesData.milkDiaper.notice}</p>
+                            </section>
+                        </div>
+                    )
+                },
+                // Page 5: Maternity Detail
+                {
+                    type: 'content', title: '婦女生育補助',
+                    content: (
+                        <div className="space-y-5">
+                            <section className="bg-sky-50/50 p-6 rounded-[2.5rem] border border-sky-100 shadow-inner">
+                                <div className="flex items-center gap-2 mb-4 text-sky-500 font-black"><Heart size={24} /><span>安心生育支持</span></div>
+                                <div className="space-y-4">
+                                    <div><label className="text-[10px] font-black text-sky-400 uppercase tracking-widest block mb-1">補助對象</label><p className="text-[1.05rem] text-slate-700 font-bold">{servicesData.maternity.target}</p></div>
+                                    <div className="p-4 bg-white/60 rounded-2xl border border-sky-100/50 shadow-sm">
+                                        <div className="flex items-center gap-2 mb-2 text-sky-600 font-black text-sm"><ShieldCheck size={18} /><span>申請條件與設籍規定</span></div>
+                                        <p className="text-[0.95rem] text-slate-600 font-medium">出生嬰兒父母之一在本縣設籍需滿<span className="text-sky-600 font-black">一年以上</span>且累計設籍滿<span className="text-sky-600 font-black">二年</span>者。</p>
+                                        <p className="text-sm text-slate-900 mt-2 border-t border-sky-100 pt-2 leading-relaxed font-medium">註：{servicesData.maternity.conditionNote}</p>
+                                    </div>
+                                    <div className="p-4 bg-white/60 rounded-2xl border border-sky-100/50 shadow-sm">
+                                        <div className="flex items-center gap-2 mb-3 text-rose-600 font-black text-sm"><Coins size={18} /><span>補助額度標準</span></div>
+                                        <div className="space-y-2">
+                                            <p className="text-xs text-slate-500 leading-relaxed font-bold">{servicesData.maternity.subsidyText}</p>
+                                            {servicesData.maternity.amounts.map((item, i) => (
+                                                <div key={i} className="flex justify-between items-center bg-rose-50/50 px-4 py-2 rounded-xl border border-rose-100/30">
+                                                    <span className="text-sm font-black text-slate-700">{item.label}</span>
+                                                    <span className="text-sm font-black text-rose-600">{item.value}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4 mt-5">
+                                    <div className="bg-white p-4 rounded-3xl shadow-sm text-center border border-sky-100/50"><span className="text-[11px] text-slate-500 block mb-1 font-black uppercase">受理單位</span><span className="font-black text-sky-600 text-lg">社會課</span></div>
+                                    <div className="bg-white p-4 rounded-3xl shadow-sm text-center border border-sky-100/50"><span className="text-[11px] text-slate-500 block mb-1 font-black uppercase">聯絡電話</span><span className="font-black text-sky-600 text-[1.05rem] whitespace-nowrap">{servicesData.maternity.contact}</span></div>
+                                </div>
+                            </section>
+                            <section className="px-2">
+                                <h4 className="font-black text-slate-800 mb-3 flex items-center gap-2 text-base italic"><FileText size={18} className="text-sky-400"/> 應備文件清單</h4>
+                                <div className="grid grid-cols-1 gap-2.5">
+                                    {servicesData.maternity.documents.map((doc, i) => (
+                                        <div key={i} className="flex items-start gap-3 text-sm text-slate-700 bg-white p-4 rounded-2xl border border-slate-50 shadow-sm font-medium leading-relaxed">
+                                            <CheckCircle size={16} className="text-sky-500 shrink-0 mt-0.5" /><span>{doc}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </section>
+                            <section className="bg-rose-100 p-6 rounded-[2rem] border-2 border-rose-500 shadow-[0_10px_30px_rgba(244,63,94,0.15)] mt-4">
+                                <div className="flex items-center gap-2 mb-3 text-rose-700 font-black"><AlertTriangle size={24} className="text-rose-600 animate-pulse" /><span className="text-xl">注意事項</span></div>
+                                <p className="text-lg text-slate-950 leading-relaxed font-black text-justify">{servicesData.maternity.deadlineNotice}</p>
+                            </section>
+                        </div>
+                    )
+                }
+            ];
+
+            const safePage = Math.min(currentPage, pages.length - 1);
+            const activePage = pages[safePage];
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="w-full max-w-[420px] h-[820px] bg-white shadow-2xl rounded-[3.5rem] overflow-hidden flex flex-col relative border-[12px] border-slate-900">
+                        <div className="h-8 w-full bg-slate-900 flex justify-between px-10 items-center text-[10px] text-white/80 font-bold">
+                            <span>9:41</span><div className="flex gap-1.5 items-center"><div className="w-3.5 h-3.5 rounded-full bg-white/20 border border-white/10"></div><div className="w-6 h-3 bg-rose-500 rounded-sm"></div></div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto">
+                            {activePage.type === 'cover' ? activePage.content : (
+                                <div className="p-8">
+                                    <div className="flex items-center justify-between mb-8">
+                                        <div className="flex items-center gap-3">
+                                            {safePage >= 2 && <button onClick={() => setCurrentPage(getBackTarget(safePage))} className="bg-rose-50 text-rose-600 px-4 py-1.5 rounded-full text-xs font-black">回目錄</button>}
+                                            <h3 className="text-2xl font-black text-slate-900 border-l-8 border-rose-500 pl-4">{activePage.title}</h3>
+                                        </div>
+                                    </div>
+                                    {activePage.content}
+                                </div>
+                            )}
+                        </div>
+                        <div className="h-24 border-t border-slate-50 flex items-center justify-between px-10 bg-white/80 backdrop-blur-md">
+                            <button onClick={() => setCurrentPage(Math.max(0, safePage - 1))} className="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-50 text-slate-800"><ChevronLeft size={24} /></button>
+                            <div className="flex gap-3">{pages.map((_, i) => (<div key={i} className={`h-2 rounded-full transition-all duration-500 ${i === safePage ? 'w-8 bg-rose-500' : 'w-2 bg-slate-200'}`}></div>))}</div>
+                            <button onClick={() => setCurrentPage(Math.min(pages.length - 1, safePage + 1))} className="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-50 text-slate-800"><ChevronRight size={24} /></button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
